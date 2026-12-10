@@ -2,17 +2,15 @@ import Link from "next/link";
 import { getAllNextActionsWithContext } from "@/lib/data/nextActions";
 import { cardClass } from "@/lib/styles";
 
-export default function Home() {
+export default async function Home() {
   const sections = [
     { title: "Appointments", href: "/appointments", desc: "Upcoming, past, and rescheduled visits" },
     { title: "Doctors & Offices", href: "/doctors", desc: "Your care team and contact info" },
     { title: "Medications", href: "/medications", desc: "Active and past prescriptions" },
-    { title: "Notes & Next Actions", href: "/notes", desc: "What happened, what's next" },
+    { title: "Next Actions", href: "/notes", desc: "What's next across all your appointments" },
   ];
 
-  const nextUp = getAllNextActionsWithContext()
-    .filter((item) => !item.completed)
-    .slice(0, 3);
+  const nextUp = (await getAllNextActionsWithContext()).filter((item) => !item.completed).slice(0, 3);
 
   return (
     <main className="min-h-screen p-8 max-w-3xl mx-auto">

@@ -1,31 +1,16 @@
-import db from "@/lib/db";
+import { requireUserClient } from "@/lib/supabase/requireUser";
+import type { Database } from "@/lib/supabase/database.types";
 import type { Appointment, NextAction } from "@/types";
 
-interface AppointmentRow {
-  id: string;
-  doctor_id: string;
-  date: string;
-  reason_for_visit: string;
-  what_happened: string | null;
-  status: Appointment["status"];
-  rescheduled_from_id: string | null;
-  linked_va_appointment_id: string | null;
-}
-
-interface NextActionRow {
-  id: string;
-  appointment_id: string;
-  description: string;
-  due_date: string | null;
-  completed: number;
-}
+type AppointmentRow = Database["public"]["Tables"]["appointments"]["Row"];
+type NextActionRow = Database["public"]["Tables"]["next_actions"]["Row"];
 
 function rowToNextAction(row: NextActionRow): NextAction {
   return {
     id: row.id,
     description: row.description,
     dueDate: row.due_date ?? undefined,
-    completed: row.completed === 1,
+    completed: row.completed,
   };
 }
 
@@ -37,89 +22,105 @@ function rowToAppointment(row: AppointmentRow, nextActionItems: NextAction[]): A
     reasonForVisit: row.reason_for_visit,
     whatHappened: row.what_happened ?? undefined,
     nextActionItems,
-    status: row.status,
+    status: row.status as Appointment["status"],
     rescheduledFromId: row.rescheduled_from_id ?? undefined,
     linkedVaAppointmentId: row.linked_va_appointment_id ?? undefined,
   };
 }
 
-function getNextActionsForAppointment(appointmentId: string): NextAction[] {
-  const rows = db
-    .prepare("SELECT * FROM next_actions WHERE appointment_id = ? ORDER BY due_date IS NULL, due_date ASC")
-    .all(appointmentId) as NextActionRow[];
-  return rows.map(rowToNextAction);
-}
+export async function getAppointments(): Promise<Appointment[]> {
+  const { supabase } = await requireUserClient();
+  const [{ data: appts, error: apptsError }, { data: actions, error: actionsError }] = await Promise.all([
+    supabase.from("appointments").select("*").order("date", { ascending: false }),
+    supabase.from("next_actions").select("*"),
+  ]);
+  if (apptsError) throw new Error(apptsError.message);
+  if (actionsError) throw new Error(actionsError.message);
 
-export function getAppointments(): Appointment[] {
-  const rows = db.prepare("SELECT * FROM appointments ORDER BY date DESC").all() as AppointmentRow[];
-  const allActions = db.prepare("SELECT * FROM next_actions").all() as NextActionRow[];
   const actionsByAppointment = new Map<string, NextAction[]>();
-  for (const row of allActions) {
+  for (const row of actions) {
     const list = actionsByAppointment.get(row.appointment_id) ?? [];
     list.push(rowToNextAction(row));
     actionsByAppointment.set(row.appointment_id, list);
   }
-  return rows.map((row) => rowToAppointment(row, actionsByAppointment.get(row.id) ?? []));
+
+  return appts.map((row) => rowToAppointment(row, actionsByAppointment.get(row.id) ?? []));
 }
 
-export function getAppointment(id: string): Appointment | undefined {
-  const row = db.prepare("SELECT * FROM appointments WHERE id = ?").get(id) as AppointmentRow | undefined;
+export async function getAppointment(id: string): Promise<Appointment | undefined> {
+  const { supabase } = await requireUserClient();
+  const { data: row, error } = await supabase.from("appointments").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
   if (!row) return undefined;
-  return rowToAppointment(row, getNextActionsForAppointment(id));
+
+  const { data: actions, error: actionsError } = await supabase
+    .from("next_actions")
+    .select("*")
+    .eq("appointment_id", id)
+    .order("due_date", { ascending: true, nullsFirst: false });
+  if (actionsError) throw new Error(actionsError.message);
+
+  return rowToAppointment(row, actions.map(rowToNextAction));
 }
 
 type AppointmentInput = Omit<Appointment, "id" | "nextActionItems">;
 
-export function createAppointment(data: AppointmentInput): Appointment {
-  const id = crypto.randomUUID();
-  db.prepare(
-    `INSERT INTO appointments (id, doctor_id, date, reason_for_visit, what_happened, status, rescheduled_from_id, linked_va_appointment_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    data.doctorId,
-    data.date,
-    data.reasonForVisit,
-    data.whatHappened ?? null,
-    data.status,
-    data.rescheduledFromId ?? null,
-    data.linkedVaAppointmentId ?? null
-  );
-  return { id, nextActionItems: [], ...data };
+export async function createAppointment(data: AppointmentInput): Promise<Appointment> {
+  const { supabase, userId } = await requireUserClient();
+  const { data: row, error } = await supabase
+    .from("appointments")
+    .insert({
+      user_id: userId,
+      doctor_id: data.doctorId,
+      date: data.date,
+      reason_for_visit: data.reasonForVisit,
+      what_happened: data.whatHappened ?? null,
+      status: data.status,
+      rescheduled_from_id: data.rescheduledFromId ?? null,
+      linked_va_appointment_id: data.linkedVaAppointmentId ?? null,
+    })
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return rowToAppointment(row, []);
 }
 
-export function updateAppointment(
+export async function updateAppointment(
   id: string,
   data: Pick<AppointmentInput, "doctorId" | "date" | "reasonForVisit" | "whatHappened" | "status">
-): void {
-  db.prepare(
-    `UPDATE appointments SET doctor_id = ?, date = ?, reason_for_visit = ?, what_happened = ?, status = ?
-     WHERE id = ?`
-  ).run(data.doctorId, data.date, data.reasonForVisit, data.whatHappened ?? null, data.status, id);
+): Promise<void> {
+  const { supabase } = await requireUserClient();
+  const { error } = await supabase
+    .from("appointments")
+    .update({
+      doctor_id: data.doctorId,
+      date: data.date,
+      reason_for_visit: data.reasonForVisit,
+      what_happened: data.whatHappened ?? null,
+      status: data.status,
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
 }
 
-export function findRescheduledAppointment(originalId: string): Appointment | undefined {
-  const row = db.prepare("SELECT * FROM appointments WHERE rescheduled_from_id = ?").get(originalId) as
-    | AppointmentRow
-    | undefined;
+export async function findRescheduledAppointment(originalId: string): Promise<Appointment | undefined> {
+  const { supabase } = await requireUserClient();
+  const { data: row, error } = await supabase
+    .from("appointments")
+    .select("id")
+    .eq("rescheduled_from_id", originalId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
   if (!row) return undefined;
-  return rowToAppointment(row, getNextActionsForAppointment(row.id));
+  return getAppointment(row.id);
 }
 
-export function rescheduleAppointment(originalId: string, newDate: string): Appointment {
-  const original = getAppointment(originalId);
-  if (!original) throw new Error("Original appointment not found.");
-
-  const rescheduleTx = db.transaction(() => {
-    db.prepare("UPDATE appointments SET status = 'rescheduled' WHERE id = ?").run(originalId);
-    return createAppointment({
-      doctorId: original.doctorId,
-      date: newDate,
-      reasonForVisit: original.reasonForVisit,
-      status: "scheduled",
-      rescheduledFromId: originalId,
-    });
+export async function rescheduleAppointment(originalId: string, newDate: string): Promise<Appointment> {
+  const { supabase } = await requireUserClient();
+  const { data: row, error } = await supabase.rpc("reschedule_appointment", {
+    original_id: originalId,
+    new_date: newDate,
   });
-
-  return rescheduleTx();
+  if (error) throw new Error(error.message);
+  return rowToAppointment(row, []);
 }

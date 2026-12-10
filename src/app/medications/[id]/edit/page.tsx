@@ -6,10 +6,10 @@ import { getDoctors } from "@/lib/data/doctors";
 
 export default async function EditMedicationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const medication = getMedication(id);
+  const medication = await getMedication(id);
   if (!medication) notFound();
 
-  const doctors = getDoctors();
+  const doctors = await getDoctors();
 
   return (
     <main className="min-h-screen p-8 max-w-3xl mx-auto">

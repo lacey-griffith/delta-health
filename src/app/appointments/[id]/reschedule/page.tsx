@@ -10,7 +10,7 @@ export default async function RescheduleAppointmentPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const appointment = getAppointment(id);
+  const appointment = await getAppointment(id);
   if (!appointment) notFound();
 
   if (appointment.status !== "scheduled") {

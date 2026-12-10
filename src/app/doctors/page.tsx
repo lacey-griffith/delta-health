@@ -2,8 +2,8 @@ import Link from "next/link";
 import { getDoctors } from "@/lib/data/doctors";
 import { buttonClass, cardClass, linkClass } from "@/lib/styles";
 
-export default function DoctorsPage() {
-  const doctors = getDoctors();
+export default async function DoctorsPage() {
+  const doctors = await getDoctors();
 
   return (
     <main className="min-h-screen p-8 max-w-3xl mx-auto">

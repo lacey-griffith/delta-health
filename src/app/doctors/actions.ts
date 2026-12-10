@@ -20,20 +20,20 @@ function parseDoctorForm(formData: FormData) {
 
 export async function createDoctorAction(formData: FormData) {
   const data = parseDoctorForm(formData);
-  createDoctor(data);
+  await createDoctor(data);
   revalidatePath("/doctors");
   redirect("/doctors");
 }
 
 export async function updateDoctorAction(id: string, formData: FormData) {
   const data = parseDoctorForm(formData);
-  updateDoctor(id, data);
+  await updateDoctor(id, data);
   revalidatePath("/doctors");
   redirect("/doctors");
 }
 
 export async function deleteDoctorAction(id: string) {
-  deleteDoctor(id);
+  await deleteDoctor(id);
   revalidatePath("/doctors");
   redirect("/doctors");
 }

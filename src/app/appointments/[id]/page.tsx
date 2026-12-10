@@ -7,14 +7,14 @@ import { buttonSecondaryClass, cardClass, inputClass, linkClass } from "@/lib/st
 
 export default async function AppointmentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const appointment = getAppointment(id);
+  const appointment = await getAppointment(id);
   if (!appointment) notFound();
 
-  const doctor = getDoctor(appointment.doctorId);
+  const doctor = await getDoctor(appointment.doctorId);
   const rescheduledTo =
-    appointment.status === "rescheduled" ? findRescheduledAppointment(id) : undefined;
+    appointment.status === "rescheduled" ? await findRescheduledAppointment(id) : undefined;
   const rescheduledFrom = appointment.rescheduledFromId
-    ? getAppointment(appointment.rescheduledFromId)
+    ? await getAppointment(appointment.rescheduledFromId)
     : undefined;
 
   return (

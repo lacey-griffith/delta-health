@@ -6,10 +6,10 @@ import { buttonDangerClass, buttonSecondaryClass } from "@/lib/styles";
 
 export default async function DeleteDoctorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const doctor = getDoctor(id);
+  const doctor = await getDoctor(id);
   if (!doctor) notFound();
 
-  const refs = getDoctorReferenceCounts(id);
+  const refs = await getDoctorReferenceCounts(id);
   const blocked = refs.appointments > 0 || refs.medications > 0;
 
   return (

@@ -8,7 +8,7 @@ import { linkClass } from "@/lib/styles";
 
 export default async function EditAppointmentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const appointment = getAppointment(id);
+  const appointment = await getAppointment(id);
   if (!appointment) notFound();
 
   if (appointment.status === "rescheduled") {
@@ -25,7 +25,7 @@ export default async function EditAppointmentPage({ params }: { params: Promise<
     );
   }
 
-  const doctors = getDoctors();
+  const doctors = await getDoctors();
 
   return (
     <main className="min-h-screen p-8 max-w-3xl mx-auto">

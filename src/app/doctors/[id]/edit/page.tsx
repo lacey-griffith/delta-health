@@ -5,7 +5,7 @@ import { getDoctor } from "@/lib/data/doctors";
 
 export default async function EditDoctorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const doctor = getDoctor(id);
+  const doctor = await getDoctor(id);
   if (!doctor) notFound();
 
   return (

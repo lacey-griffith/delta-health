@@ -3,8 +3,8 @@ import AppointmentForm from "../AppointmentForm";
 import { createAppointmentAction } from "../actions";
 import { getDoctors } from "@/lib/data/doctors";
 
-export default function NewAppointmentPage() {
-  const doctors = getDoctors();
+export default async function NewAppointmentPage() {
+  const doctors = await getDoctors();
 
   return (
     <main className="min-h-screen p-8 max-w-3xl mx-auto">

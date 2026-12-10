@@ -4,9 +4,9 @@ import { getDoctors } from "@/lib/data/doctors";
 import { toggleMedicationActiveAction } from "./actions";
 import { buttonClass, buttonSecondaryClass, cardClass, linkClass } from "@/lib/styles";
 
-export default function MedicationsPage() {
-  const medications = getMedications();
-  const doctors = getDoctors();
+export default async function MedicationsPage() {
+  const medications = await getMedications();
+  const doctors = await getDoctors();
   const doctorNameById = new Map(doctors.map((d) => [d.id, d.name]));
 
   const active = medications.filter((m) => m.active);

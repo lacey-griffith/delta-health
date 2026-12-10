@@ -3,8 +3,8 @@ import MedicationForm from "../MedicationForm";
 import { createMedicationAction } from "../actions";
 import { getDoctors } from "@/lib/data/doctors";
 
-export default function NewMedicationPage() {
-  const doctors = getDoctors();
+export default async function NewMedicationPage() {
+  const doctors = await getDoctors();
 
   return (
     <main className="min-h-screen p-8 max-w-3xl mx-auto">

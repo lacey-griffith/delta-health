@@ -12,9 +12,9 @@ const STATUS_GROUPS: { status: Appointment["status"]; label: string }[] = [
   { status: "no-show", label: "No-show" },
 ];
 
-export default function AppointmentsPage() {
-  const appointments = getAppointments();
-  const doctors = getDoctors();
+export default async function AppointmentsPage() {
+  const appointments = await getAppointments();
+  const doctors = await getDoctors();
   const doctorNameById = new Map(doctors.map((d) => [d.id, d.name]));
 
   return (

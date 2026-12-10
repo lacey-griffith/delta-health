@@ -1,17 +1,8 @@
-import db from "@/lib/db";
+import { requireUserClient } from "@/lib/supabase/requireUser";
+import type { Database } from "@/lib/supabase/database.types";
 import type { Doctor } from "@/types";
 
-interface DoctorRow {
-  id: string;
-  name: string;
-  specialty: string;
-  facility: string;
-  is_va: number;
-  phone: string | null;
-  email: string | null;
-  address: string | null;
-  notes: string | null;
-}
+type DoctorRow = Database["public"]["Tables"]["doctors"]["Row"];
 
 function rowToDoctor(row: DoctorRow): Doctor {
   return {
@@ -19,7 +10,7 @@ function rowToDoctor(row: DoctorRow): Doctor {
     name: row.name,
     specialty: row.specialty,
     facility: row.facility,
-    isVA: row.is_va === 1,
+    isVA: row.is_va,
     phone: row.phone ?? undefined,
     email: row.email ?? undefined,
     address: row.address ?? undefined,
@@ -27,66 +18,74 @@ function rowToDoctor(row: DoctorRow): Doctor {
   };
 }
 
-export function getDoctors(): Doctor[] {
-  const rows = db.prepare("SELECT * FROM doctors ORDER BY name ASC").all() as DoctorRow[];
-  return rows.map(rowToDoctor);
+export async function getDoctors(): Promise<Doctor[]> {
+  const { supabase } = await requireUserClient();
+  const { data, error } = await supabase.from("doctors").select("*").order("name", { ascending: true });
+  if (error) throw new Error(error.message);
+  return data.map(rowToDoctor);
 }
 
-export function getDoctor(id: string): Doctor | undefined {
-  const row = db.prepare("SELECT * FROM doctors WHERE id = ?").get(id) as DoctorRow | undefined;
-  return row ? rowToDoctor(row) : undefined;
+export async function getDoctor(id: string): Promise<Doctor | undefined> {
+  const { supabase } = await requireUserClient();
+  const { data, error } = await supabase.from("doctors").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? rowToDoctor(data) : undefined;
 }
 
-export function createDoctor(doctor: Omit<Doctor, "id">): Doctor {
-  const id = crypto.randomUUID();
-  db.prepare(
-    `INSERT INTO doctors (id, name, specialty, facility, is_va, phone, email, address, notes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    doctor.name,
-    doctor.specialty,
-    doctor.facility,
-    doctor.isVA ? 1 : 0,
-    doctor.phone ?? null,
-    doctor.email ?? null,
-    doctor.address ?? null,
-    doctor.notes ?? null
-  );
-  return { id, ...doctor };
+export async function createDoctor(doctor: Omit<Doctor, "id">): Promise<Doctor> {
+  const { supabase, userId } = await requireUserClient();
+  const { data, error } = await supabase
+    .from("doctors")
+    .insert({
+      user_id: userId,
+      name: doctor.name,
+      specialty: doctor.specialty,
+      facility: doctor.facility,
+      is_va: doctor.isVA,
+      phone: doctor.phone ?? null,
+      email: doctor.email ?? null,
+      address: doctor.address ?? null,
+      notes: doctor.notes ?? null,
+    })
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return rowToDoctor(data);
 }
 
-export function updateDoctor(id: string, doctor: Omit<Doctor, "id">): void {
-  db.prepare(
-    `UPDATE doctors SET name = ?, specialty = ?, facility = ?, is_va = ?, phone = ?, email = ?, address = ?, notes = ?
-     WHERE id = ?`
-  ).run(
-    doctor.name,
-    doctor.specialty,
-    doctor.facility,
-    doctor.isVA ? 1 : 0,
-    doctor.phone ?? null,
-    doctor.email ?? null,
-    doctor.address ?? null,
-    doctor.notes ?? null,
-    id
-  );
+export async function updateDoctor(id: string, doctor: Omit<Doctor, "id">): Promise<void> {
+  const { supabase } = await requireUserClient();
+  const { error } = await supabase
+    .from("doctors")
+    .update({
+      name: doctor.name,
+      specialty: doctor.specialty,
+      facility: doctor.facility,
+      is_va: doctor.isVA,
+      phone: doctor.phone ?? null,
+      email: doctor.email ?? null,
+      address: doctor.address ?? null,
+      notes: doctor.notes ?? null,
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
 }
 
-export function deleteDoctor(id: string): void {
-  db.prepare("DELETE FROM doctors WHERE id = ?").run(id);
+export async function deleteDoctor(id: string): Promise<void> {
+  const { supabase } = await requireUserClient();
+  const { error } = await supabase.from("doctors").delete().eq("id", id);
+  if (error) throw new Error(error.message);
 }
 
-export function getDoctorReferenceCounts(id: string): { appointments: number; medications: number } {
-  const appointments = (
-    db.prepare("SELECT COUNT(*) as count FROM appointments WHERE doctor_id = ?").get(id) as {
-      count: number;
-    }
-  ).count;
-  const medications = (
-    db.prepare("SELECT COUNT(*) as count FROM medications WHERE prescribing_doctor_id = ?").get(id) as {
-      count: number;
-    }
-  ).count;
-  return { appointments, medications };
+export async function getDoctorReferenceCounts(
+  id: string
+): Promise<{ appointments: number; medications: number }> {
+  const { supabase } = await requireUserClient();
+  const [appointments, medications] = await Promise.all([
+    supabase.from("appointments").select("id", { count: "exact", head: true }).eq("doctor_id", id),
+    supabase.from("medications").select("id", { count: "exact", head: true }).eq("prescribing_doctor_id", id),
+  ]);
+  if (appointments.error) throw new Error(appointments.error.message);
+  if (medications.error) throw new Error(medications.error.message);
+  return { appointments: appointments.count ?? 0, medications: medications.count ?? 0 };
 }

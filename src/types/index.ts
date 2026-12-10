@@ -42,10 +42,3 @@ export interface Medication {
   active: boolean;
   notes?: string;
 }
-
-export interface VisitNote {
-  id: string;
-  appointmentId: string;
-  content: string;
-  createdAt: string;
-}

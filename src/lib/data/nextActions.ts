@@ -1,4 +1,4 @@
-import db from "@/lib/db";
+import { requireUserClient } from "@/lib/supabase/requireUser";
 import type { NextAction } from "@/types";
 
 export interface NextActionWithContext extends NextAction {
@@ -9,52 +9,49 @@ export interface NextActionWithContext extends NextAction {
 
 interface NextActionContextRow {
   id: string;
-  appointment_id: string;
   description: string;
   due_date: string | null;
-  completed: number;
-  appointment_date: string;
-  doctor_name: string;
+  completed: boolean;
+  appointment_id: string;
+  appointments: { date: string; doctors: { name: string } | null } | null;
 }
 
-export function addNextAction(appointmentId: string, description: string, dueDate?: string): NextAction {
-  const id = crypto.randomUUID();
-  db.prepare(
-    `INSERT INTO next_actions (id, appointment_id, description, due_date, completed)
-     VALUES (?, ?, ?, ?, 0)`
-  ).run(id, appointmentId, description, dueDate ?? null);
-  return { id, description, dueDate, completed: false };
+export async function addNextAction(
+  appointmentId: string,
+  description: string,
+  dueDate?: string
+): Promise<NextAction> {
+  const { supabase, userId } = await requireUserClient();
+  const { data, error } = await supabase
+    .from("next_actions")
+    .insert({ user_id: userId, appointment_id: appointmentId, description, due_date: dueDate ?? null })
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return { id: data.id, description: data.description, dueDate: data.due_date ?? undefined, completed: data.completed };
 }
 
-export function toggleNextActionComplete(id: string): void {
-  db.prepare("UPDATE next_actions SET completed = NOT completed WHERE id = ?").run(id);
+export async function toggleNextActionComplete(id: string): Promise<void> {
+  const { supabase } = await requireUserClient();
+  const { error } = await supabase.rpc("toggle_next_action", { action_id: id });
+  if (error) throw new Error(error.message);
 }
 
-export function getAllNextActionsWithContext(): NextActionWithContext[] {
-  const rows = db
-    .prepare(
-      `SELECT
-         na.id AS id,
-         na.appointment_id AS appointment_id,
-         na.description AS description,
-         na.due_date AS due_date,
-         na.completed AS completed,
-         a.date AS appointment_date,
-         d.name AS doctor_name
-       FROM next_actions na
-       JOIN appointments a ON a.id = na.appointment_id
-       JOIN doctors d ON d.id = a.doctor_id
-       ORDER BY na.due_date IS NULL, na.due_date ASC`
-    )
-    .all() as NextActionContextRow[];
+export async function getAllNextActionsWithContext(): Promise<NextActionWithContext[]> {
+  const { supabase } = await requireUserClient();
+  const { data, error } = await supabase
+    .from("next_actions")
+    .select("id, description, due_date, completed, appointment_id, appointments(date, doctors(name))")
+    .order("due_date", { ascending: true, nullsFirst: false });
+  if (error) throw new Error(error.message);
 
-  return rows.map((row) => ({
+  return (data as unknown as NextActionContextRow[]).map((row) => ({
     id: row.id,
     description: row.description,
     dueDate: row.due_date ?? undefined,
-    completed: row.completed === 1,
+    completed: row.completed,
     appointmentId: row.appointment_id,
-    doctorName: row.doctor_name,
-    appointmentDate: row.appointment_date,
+    doctorName: row.appointments?.doctors?.name ?? "Unknown doctor",
+    appointmentDate: row.appointments?.date ?? "",
   }));
 }

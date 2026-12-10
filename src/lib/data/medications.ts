@@ -1,17 +1,8 @@
-import db from "@/lib/db";
+import { requireUserClient } from "@/lib/supabase/requireUser";
+import type { Database } from "@/lib/supabase/database.types";
 import type { Medication } from "@/types";
 
-interface MedicationRow {
-  id: string;
-  name: string;
-  dosage: string;
-  frequency: string;
-  prescribing_doctor_id: string;
-  start_date: string;
-  end_date: string | null;
-  active: number;
-  notes: string | null;
-}
+type MedicationRow = Database["public"]["Tables"]["medications"]["Row"];
 
 function rowToMedication(row: MedicationRow): Medication {
   return {
@@ -22,59 +13,70 @@ function rowToMedication(row: MedicationRow): Medication {
     prescribingDoctorId: row.prescribing_doctor_id,
     startDate: row.start_date,
     endDate: row.end_date ?? undefined,
-    active: row.active === 1,
+    active: row.active,
     notes: row.notes ?? undefined,
   };
 }
 
-export function getMedications(): Medication[] {
-  const rows = db
-    .prepare("SELECT * FROM medications ORDER BY active DESC, name ASC")
-    .all() as MedicationRow[];
-  return rows.map(rowToMedication);
+export async function getMedications(): Promise<Medication[]> {
+  const { supabase } = await requireUserClient();
+  const { data, error } = await supabase
+    .from("medications")
+    .select("*")
+    .order("active", { ascending: false })
+    .order("name", { ascending: true });
+  if (error) throw new Error(error.message);
+  return data.map(rowToMedication);
 }
 
-export function getMedication(id: string): Medication | undefined {
-  const row = db.prepare("SELECT * FROM medications WHERE id = ?").get(id) as MedicationRow | undefined;
-  return row ? rowToMedication(row) : undefined;
+export async function getMedication(id: string): Promise<Medication | undefined> {
+  const { supabase } = await requireUserClient();
+  const { data, error } = await supabase.from("medications").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? rowToMedication(data) : undefined;
 }
 
-export function createMedication(data: Omit<Medication, "id">): Medication {
-  const id = crypto.randomUUID();
-  db.prepare(
-    `INSERT INTO medications (id, name, dosage, frequency, prescribing_doctor_id, start_date, end_date, active, notes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    data.name,
-    data.dosage,
-    data.frequency,
-    data.prescribingDoctorId,
-    data.startDate,
-    data.endDate ?? null,
-    data.active ? 1 : 0,
-    data.notes ?? null
-  );
-  return { id, ...data };
+export async function createMedication(data: Omit<Medication, "id">): Promise<Medication> {
+  const { supabase, userId } = await requireUserClient();
+  const { data: row, error } = await supabase
+    .from("medications")
+    .insert({
+      user_id: userId,
+      name: data.name,
+      dosage: data.dosage,
+      frequency: data.frequency,
+      prescribing_doctor_id: data.prescribingDoctorId,
+      start_date: data.startDate,
+      end_date: data.endDate ?? null,
+      active: data.active,
+      notes: data.notes ?? null,
+    })
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return rowToMedication(row);
 }
 
-export function updateMedication(id: string, data: Omit<Medication, "id">): void {
-  db.prepare(
-    `UPDATE medications SET name = ?, dosage = ?, frequency = ?, prescribing_doctor_id = ?, start_date = ?, end_date = ?, active = ?, notes = ?
-     WHERE id = ?`
-  ).run(
-    data.name,
-    data.dosage,
-    data.frequency,
-    data.prescribingDoctorId,
-    data.startDate,
-    data.endDate ?? null,
-    data.active ? 1 : 0,
-    data.notes ?? null,
-    id
-  );
+export async function updateMedication(id: string, data: Omit<Medication, "id">): Promise<void> {
+  const { supabase } = await requireUserClient();
+  const { error } = await supabase
+    .from("medications")
+    .update({
+      name: data.name,
+      dosage: data.dosage,
+      frequency: data.frequency,
+      prescribing_doctor_id: data.prescribingDoctorId,
+      start_date: data.startDate,
+      end_date: data.endDate ?? null,
+      active: data.active,
+      notes: data.notes ?? null,
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
 }
 
-export function toggleMedicationActive(id: string): void {
-  db.prepare("UPDATE medications SET active = NOT active WHERE id = ?").run(id);
+export async function toggleMedicationActive(id: string): Promise<void> {
+  const { supabase } = await requireUserClient();
+  const { error } = await supabase.rpc("toggle_medication_active", { medication_id: id });
+  if (error) throw new Error(error.message);
 }

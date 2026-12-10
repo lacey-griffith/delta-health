@@ -20,19 +20,19 @@ function parseMedicationForm(formData: FormData) {
 
 export async function createMedicationAction(formData: FormData) {
   const data = parseMedicationForm(formData);
-  createMedication(data);
+  await createMedication(data);
   revalidatePath("/medications");
   redirect("/medications");
 }
 
 export async function updateMedicationAction(id: string, formData: FormData) {
   const data = parseMedicationForm(formData);
-  updateMedication(id, data);
+  await updateMedication(id, data);
   revalidatePath("/medications");
   redirect("/medications");
 }
 
 export async function toggleMedicationActiveAction(id: string) {
-  toggleMedicationActive(id);
+  await toggleMedicationActive(id);
   revalidatePath("/medications");
 }
