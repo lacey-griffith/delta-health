@@ -203,6 +203,33 @@ export type Database = {
           },
         ];
       };
+      va_connections: {
+        Row: {
+          access_token: string;
+          connected_at: string;
+          expires_at: string | null;
+          refresh_token: string | null;
+          scope: string | null;
+          user_id: string;
+        };
+        Insert: {
+          access_token: string;
+          connected_at?: string;
+          expires_at?: string | null;
+          refresh_token?: string | null;
+          scope?: string | null;
+          user_id: string;
+        };
+        Update: {
+          access_token?: string;
+          connected_at?: string;
+          expires_at?: string | null;
+          refresh_token?: string | null;
+          scope?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {

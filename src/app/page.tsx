@@ -8,6 +8,7 @@ export default async function Home() {
     { title: "Doctors & Offices", href: "/doctors", desc: "Your care team and contact info" },
     { title: "Medications", href: "/medications", desc: "Active and past prescriptions" },
     { title: "Next Actions", href: "/notes", desc: "What's next across all your appointments" },
+    { title: "Settings", href: "/settings", desc: "Connect VA.gov and manage your account" },
   ];
 
   const nextUp = (await getAllNextActionsWithContext()).filter((item) => !item.completed).slice(0, 3);
