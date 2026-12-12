@@ -2,9 +2,9 @@ import { requireUserClient } from "@/lib/supabase/requireUser";
 import type { NextAction } from "@/types";
 
 export interface NextActionWithContext extends NextAction {
-  appointmentId: string;
-  doctorName: string;
-  appointmentDate: string;
+  appointmentId?: string;
+  doctorName?: string;
+  appointmentDate?: string;
 }
 
 interface NextActionContextRow {
@@ -12,12 +12,12 @@ interface NextActionContextRow {
   description: string;
   due_date: string | null;
   completed: boolean;
-  appointment_id: string;
+  appointment_id: string | null;
   appointments: { date: string; doctors: { name: string } | null } | null;
 }
 
 export async function addNextAction(
-  appointmentId: string,
+  appointmentId: string | null,
   description: string,
   dueDate?: string
 ): Promise<NextAction> {
@@ -50,8 +50,8 @@ export async function getAllNextActionsWithContext(): Promise<NextActionWithCont
     description: row.description,
     dueDate: row.due_date ?? undefined,
     completed: row.completed,
-    appointmentId: row.appointment_id,
-    doctorName: row.appointments?.doctors?.name ?? "Unknown doctor",
-    appointmentDate: row.appointments?.date ?? "",
+    appointmentId: row.appointment_id ?? undefined,
+    doctorName: row.appointment_id ? row.appointments?.doctors?.name ?? "Unknown doctor" : undefined,
+    appointmentDate: row.appointment_id ? row.appointments?.date ?? undefined : undefined,
   }));
 }

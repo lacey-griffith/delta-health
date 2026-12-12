@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getAppointment, findRescheduledAppointment } from "@/lib/data/appointments";
 import { getDoctor } from "@/lib/data/doctors";
+import { getMedicationsForAppointment } from "@/lib/data/medications";
 import { addNextActionAction, toggleNextActionAction } from "../actions";
 import { buttonSecondaryClass, cardClass, inputClass, linkClass } from "@/lib/styles";
 
@@ -16,6 +17,7 @@ export default async function AppointmentDetailPage({ params }: { params: Promis
   const rescheduledFrom = appointment.rescheduledFromId
     ? await getAppointment(appointment.rescheduledFromId)
     : undefined;
+  const medicationsFromVisit = await getMedicationsForAppointment(id);
 
   return (
     <main className="min-h-screen p-8 max-w-3xl mx-auto">
@@ -65,6 +67,22 @@ export default async function AppointmentDetailPage({ params }: { params: Promis
           {appointment.whatHappened || "Nothing recorded yet."}
         </p>
       </div>
+
+      {medicationsFromVisit.length > 0 && (
+        <div className="mb-6">
+          <div className="font-medium mb-3">Medications from this visit</div>
+          <ul className="grid gap-2">
+            {medicationsFromVisit.map((med) => (
+              <li key={med.id} className={cardClass}>
+                <Link href={`/medications/${med.id}/edit`} className="font-medium hover:underline">
+                  {med.name} — {med.dosage}
+                </Link>
+                <div className="text-sm text-gray-600">{med.frequency}</div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="mb-6">
         <div className="font-medium mb-3">Next action items</div>

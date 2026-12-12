@@ -28,7 +28,7 @@ export default async function Home() {
             {nextUp.map((item) => (
               <Link
                 key={item.id}
-                href={`/appointments/${item.appointmentId}`}
+                href={item.appointmentId ? `/appointments/${item.appointmentId}` : "/notes"}
                 className={`${cardClass} block hover:border-gray-400 transition`}
               >
                 <div className="font-medium">{item.description}</div>
@@ -44,14 +44,14 @@ export default async function Home() {
 
       <div className="grid gap-4">
         {sections.map((s) => (
-          <a
+          <Link
             key={s.href}
             href={s.href}
             className="block border rounded-lg p-4 hover:border-gray-400 transition"
           >
             <div className="font-medium">{s.title}</div>
             <div className="text-sm text-gray-500">{s.desc}</div>
-          </a>
+          </Link>
         ))}
       </div>
     </main>

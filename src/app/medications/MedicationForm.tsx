@@ -4,10 +4,12 @@ import { inputClass, labelClass, buttonClass } from "@/lib/styles";
 export default function MedicationForm({
   medication,
   doctors,
+  appointmentOptions,
   action,
 }: {
   medication?: Medication;
   doctors: Doctor[];
+  appointmentOptions: { id: string; label: string }[];
   action: (formData: FormData) => void;
 }) {
   return (
@@ -65,6 +67,25 @@ export default function MedicationForm({
           {doctors.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name} — {d.specialty}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label className={labelClass} htmlFor="prescribedAtAppointmentId">
+          Prescribed at appointment
+        </label>
+        <select
+          id="prescribedAtAppointmentId"
+          name="prescribedAtAppointmentId"
+          defaultValue={medication?.prescribedAtAppointmentId ?? ""}
+          className={inputClass}
+        >
+          <option value="">— none —</option>
+          {appointmentOptions.map((opt) => (
+            <option key={opt.id} value={opt.id}>
+              {opt.label}
             </option>
           ))}
         </select>

@@ -115,6 +115,7 @@ export type Database = {
           id: string;
           name: string;
           notes: string | null;
+          prescribed_at_appointment_id: string | null;
           prescribing_doctor_id: string;
           start_date: string;
           user_id: string;
@@ -128,6 +129,7 @@ export type Database = {
           id?: string;
           name: string;
           notes?: string | null;
+          prescribed_at_appointment_id?: string | null;
           prescribing_doctor_id: string;
           start_date: string;
           user_id: string;
@@ -141,11 +143,19 @@ export type Database = {
           id?: string;
           name?: string;
           notes?: string | null;
+          prescribed_at_appointment_id?: string | null;
           prescribing_doctor_id?: string;
           start_date?: string;
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "medications_prescribed_at_appointment_id_fkey";
+            columns: ["prescribed_at_appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "medications_prescribing_doctor_id_fkey";
             columns: ["prescribing_doctor_id"];
@@ -157,7 +167,7 @@ export type Database = {
       };
       next_actions: {
         Row: {
-          appointment_id: string;
+          appointment_id: string | null;
           completed: boolean;
           created_at: string;
           description: string;
@@ -166,7 +176,7 @@ export type Database = {
           user_id: string;
         };
         Insert: {
-          appointment_id: string;
+          appointment_id?: string | null;
           completed?: boolean;
           created_at?: string;
           description: string;
@@ -175,7 +185,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
-          appointment_id?: string;
+          appointment_id?: string | null;
           completed?: boolean;
           created_at?: string;
           description?: string;

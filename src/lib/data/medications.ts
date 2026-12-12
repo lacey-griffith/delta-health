@@ -11,6 +11,7 @@ function rowToMedication(row: MedicationRow): Medication {
     dosage: row.dosage,
     frequency: row.frequency,
     prescribingDoctorId: row.prescribing_doctor_id,
+    prescribedAtAppointmentId: row.prescribed_at_appointment_id ?? undefined,
     startDate: row.start_date,
     endDate: row.end_date ?? undefined,
     active: row.active,
@@ -46,6 +47,7 @@ export async function createMedication(data: Omit<Medication, "id">): Promise<Me
       dosage: data.dosage,
       frequency: data.frequency,
       prescribing_doctor_id: data.prescribingDoctorId,
+      prescribed_at_appointment_id: data.prescribedAtAppointmentId ?? null,
       start_date: data.startDate,
       end_date: data.endDate ?? null,
       active: data.active,
@@ -66,6 +68,7 @@ export async function updateMedication(id: string, data: Omit<Medication, "id">)
       dosage: data.dosage,
       frequency: data.frequency,
       prescribing_doctor_id: data.prescribingDoctorId,
+      prescribed_at_appointment_id: data.prescribedAtAppointmentId ?? null,
       start_date: data.startDate,
       end_date: data.endDate ?? null,
       active: data.active,
@@ -79,4 +82,15 @@ export async function toggleMedicationActive(id: string): Promise<void> {
   const { supabase } = await requireUserClient();
   const { error } = await supabase.rpc("toggle_medication_active", { medication_id: id });
   if (error) throw new Error(error.message);
+}
+
+export async function getMedicationsForAppointment(appointmentId: string): Promise<Medication[]> {
+  const { supabase } = await requireUserClient();
+  const { data, error } = await supabase
+    .from("medications")
+    .select("*")
+    .eq("prescribed_at_appointment_id", appointmentId)
+    .order("name", { ascending: true });
+  if (error) throw new Error(error.message);
+  return data.map(rowToMedication);
 }

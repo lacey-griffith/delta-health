@@ -37,6 +37,7 @@ export interface Medication {
   dosage: string;
   frequency: string;
   prescribingDoctorId: string;
+  prescribedAtAppointmentId?: string; // the visit where this was prescribed, if known
   startDate: string;
   endDate?: string;
   active: boolean;

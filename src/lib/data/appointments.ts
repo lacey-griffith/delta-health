@@ -39,6 +39,7 @@ export async function getAppointments(): Promise<Appointment[]> {
 
   const actionsByAppointment = new Map<string, NextAction[]>();
   for (const row of actions) {
+    if (!row.appointment_id) continue; // standalone actions aren't attached to any appointment
     const list = actionsByAppointment.get(row.appointment_id) ?? [];
     list.push(rowToNextAction(row));
     actionsByAppointment.set(row.appointment_id, list);

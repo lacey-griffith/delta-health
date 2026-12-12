@@ -11,6 +11,7 @@ function parseMedicationForm(formData: FormData) {
     dosage: requireString(formData.get("dosage"), "Dosage"),
     frequency: requireString(formData.get("frequency"), "Frequency"),
     prescribingDoctorId: requireString(formData.get("prescribingDoctorId"), "Prescribing doctor"),
+    prescribedAtAppointmentId: optionalString(formData.get("prescribedAtAppointmentId")),
     startDate: requireDate(formData.get("startDate"), "Start date"),
     endDate: optionalDate(formData.get("endDate"), "End date"),
     active: formData.get("active") === "on",
